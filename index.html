@@ -20,6 +20,7 @@
    <input id="q" placeholder="Search a craft…">
    <select id="prof"><option value="">Both professions</option><option>Alchemy</option><option>Blacksmithing</option></select>
    <select id="minsold"><option value="0">Any sales</option><option value="5" selected>5+ sold / day</option><option value="50">50+ sold / day</option></select>
+   <label class="muted chk"><input type="checkbox" id="profitable"> Profitable only</label>
   </div>
   <div class="scroll"><table>
    <thead><tr><th data-k="name">Craft</th><th data-k="cost">Mat cost</th><th data-k="profit">Profit</th><th data-k="margin">Margin</th><th data-k="sold">Sold / day</th><th data-k="listed">Listed</th><th>Verdict</th></tr></thead>
@@ -42,6 +43,7 @@
  <div class="card"><h2>Deals to flip</h2><div class="muted">Lowest listing 30% or more under the median, and sells 5+ a day. Check the listing in game before buying.</div><div id="deals" style="margin-top:10px"></div></div>
  <div class="muted"><a href="https://umbralmarket.com/forever" target="_blank" rel="noopener">Data by Umbral Market</a> · prices update about hourly · sold/day is an average from TradeSkillMaster's public data</div>
 </div>
+<div id="tip"></div>
 <script src="app.js"></script>
 </body>
 </html>
