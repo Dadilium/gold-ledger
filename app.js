@@ -8,6 +8,9 @@ function money(c){if(c==null||isNaN(c))return '–';const s=c<0?'-':'';c=Math.ro
 async function get(path){const r=await fetch(API+path);if(!r.ok)throw new Error(path+' answered '+r.status);return r.json()}
 function fail(e){const b=$('#err');b.style.display='block';b.textContent='Something didn\'t load. Copy this to Claude and it can fix it:\n\n'+(e.stack||e);$('#status').textContent='Error'}
 function profName(r,P){let p=r.profession,x=P&&P[p];if(x)p=typeof x==='string'?x:(x.name||p);p=String(p).toLowerCase();return p.includes('alchem')?'Alchemy':p.includes('blacksmith')?'Blacksmithing':null}
+// Reagent counts that differ on Forever (key "productId:reagentId"). Antoine confirmed Shadow Power takes 2 Ghost Mushrooms.
+const qtyFix={'9264:8845':2,...store.get('qtyFix',{})};
+function applyQty(){for(const r of recipes){r._base??=r.reagents;r.reagents=r._base.map(([id,k])=>[id,qtyFix[r.product+':'+id]??k])}}
 const price=id=>fixed[id]??items[id]?.minp??null;
 const icons=store.get('icons',{}),miss=new Set(),queue=new Set();let busy=0;
 function iconUrl(id){const n=items[id]?.icon||icons[id];return n&&/^[\w-]+$/.test(n)?`https://wow.zamimg.com/images/wow/icons/medium/${String(n).toLowerCase()}.jpg`:null}
@@ -38,7 +41,7 @@ function shop(){const el=$('#shop');if(!sel){el.innerHTML='<div class="muted">Cl
  let varCost=0,fixCost=0;for(const [id,k] of c.r.reagents){const p=price(id)||0;if(id in fixed)fixCost+=p*k;else varCost+=p*k}
  const budget=c.sale!=null?c.sale*CUT/(1+keep)-fixCost:null,f=budget!=null&&varCost>0?Math.max(0,budget/varCost):null;
  el.innerHTML=`<div class="muted" style="margin-bottom:8px">${esc(c.name)} × ${n}</div>`+c.r.reagents.map(([id,k])=>{const p=price(id),fx=id in fixed;
-  return `<div class="row"><div>${ic(id,'s')}<b>${esc(nameOf(id))}</b><div class="muted">${k*n} needed · ${fx?'your price':(items[id]?.qty||0).toLocaleString('en')+' listed'}</div></div><div class="r"><span class="gold">${fx?money(p):p&&f!=null?'max '+money(p*f):'–'}</span><div class="muted">${fx?'fixed':'now '+money(p)}</div><div class="muted"><a href="#" data-fix="${id}">${fx?'use AH price':'set vendor price'}</a></div></div></div>`}).join('')
+  return `<div class="row"><div>${ic(id,'s')}<b>${esc(nameOf(id))}</b><div class="muted"><input class="per" type="number" min="1" value="${k}" data-per="${id}" title="How many per craft"> per craft · ${k*n} needed · ${fx?'your price':(items[id]?.qty||0).toLocaleString('en')+' listed'}</div></div><div class="r"><span class="gold">${fx?money(p):p&&f!=null?'max '+money(p*f):'–'}</span><div class="muted">${fx?'fixed':'now '+money(p)}</div><div class="muted"><a href="#" data-fix="${id}">${fx?'use AH price':'set vendor price'}</a></div></div></div>`}).join('')
   +`<div class="row"><span>Expected profit at current prices</span><span class="gold">${c.profit==null?'–':money(c.profit*n)}</span></div>`;}
 function svg(pts){if(pts.length<2)return '<div class="muted" style="padding:40px 0">Not enough price history for this craft yet.</div>';
  const v=pts.map(p=>p[1]),lo=Math.min(0,...v),hi=Math.max(1,...v),t0=pts[0][0],t1=pts.at(-1)[0];
@@ -58,7 +61,7 @@ async function load(){$('#status').textContent='Loading…';$('#err').style.disp
  try{const [I,R]=await Promise.all([get('/items?region=eu&set=B&faction=horde'),get('/recipes')]);
   const F=I.fields,next={};for(const row of I.rows){const o=Object.fromEntries(F.map((f,i)=>[f,row[i]]));if(!next[o.id]||(o.qty||0)>(next[o.id].qty||0))next[o.id]=o}
   if(!Object.keys(next).length)throw new Error('The price feed came back empty');
-  items=next;hist={};recipes=R.recipes.map(r=>({...r,_p:profName(r,R.professions)})).filter(r=>r._p&&r.product&&Array.isArray(r.reagents)&&r.reagents.length);
+  items=next;hist={};recipes=R.recipes.map(r=>({...r,_p:profName(r,R.professions)})).filter(r=>r._p&&r.product&&Array.isArray(r.reagents)&&r.reagents.length);applyQty();
   if(!recipes.length)throw new Error('No recipes matched. Sample: '+JSON.stringify({professions:R.professions,first:R.recipes.slice(0,2)}).slice(0,900));
   render();
   if(!sel)sel=crafts.find(c=>/shadow power/i.test(c.name))||crafts[0];else sel=crafts.find(c=>c.r.recipe==sel.r.recipe)||crafts[0];
@@ -84,5 +87,8 @@ $('#periods').onclick=e=>{if(!e.target.dataset.p)return;period=e.target.dataset.
 $('#shop').onclick=e=>{const id=e.target.dataset.fix;if(!id)return;e.preventDefault();
  if(id in fixed)delete fixed[id];else{const v=prompt('Vendor price for '+nameOf(id)+', in silver (e.g. 4 or 0.2):');if(v==null)return;const s=parseFloat(v.replace(',','.'));if(!(s>=0))return;fixed[id]=Math.round(s*100)}
  store.set('fixed',fixed);render();chart()};
+$('#shop').addEventListener('change',e=>{const id=e.target.dataset.per;if(!id||!sel)return;const v=Math.max(1,Math.round(+e.target.value||1)),key=sel.r.product+':'+id;
+ const base=(sel.r._base.find(([x])=>String(x)==id)||[])[1];if(v==base)delete qtyFix[key];else qtyFix[key]=v;
+ const saved=store.get('qtyFix',{});if(v==base)delete saved[key];else saved[key]=v;store.set('qtyFix',saved);applyQty();render();chart()});
 $('#refresh').onclick=load;
 load();setInterval(load,36e5);
