@@ -33,6 +33,8 @@ function fwCheck(){const now=Date.now();fwQueue=recipes.filter(r=>!(fw[r.recipe]
 function fwPump(){while(fwBusy<4&&fwQueue.length){const r=fwQueue.shift(),id=r.spell??r.spellId??r.recipe;fwBusy++;
  fetch(`https://nether.wowhead.com/forever/tooltip/spell/${encodeURIComponent(id)}?locale=0`).then(x=>x.ok?x.json():null).then(j=>{const reag=parseFw(j,r);if(reag){fw[r.recipe]={t:Date.now(),reag};store.set('fwRecipes3',fw)}})
   .catch(()=>{}).finally(()=>{fwBusy--;if(!fwQueue.length&&!fwBusy){applyQty();render();chart()}fwStatus();fwPump()})}}
+const sellFix=store.get('sellFix',{});
+const sellPrice=id=>sellFix[id]??(items[id]?.minp>0?items[id].minp:null);
 const price=id=>fixed[id]??items[id]?.minp??null;
 const icons=store.get('icons',{}),miss=new Set(),queue=new Set();let busy=0;
 function iconUrl(id){const n=items[id]?.icon||icons[id];return n&&/^[\w-]+$/.test(n)?`https://wow.zamimg.com/images/wow/icons/medium/${String(n).toLowerCase()}.jpg`:null}
@@ -43,7 +45,7 @@ function pump(){while(busy<4&&queue.size){const id=queue.values().next().value;q
 const nameOf=id=>items[id]?.name||names[id]||('Item #'+id);
 function compute(){crafts=recipes.map(r=>{const it=items[r.product],q=r.qty||1;
   let cost=0,missing=[];for(const [id,n] of r.reagents){const p=price(id);if(p==null||p<=0)missing.push(id);else cost+=p*n}
-  const sale=it?.minp>0?it.minp*q:null,ok=!missing.length&&sale!=null,profit=ok?sale*CUT-cost:null;
+  const sp1=sellPrice(r.product),sale=sp1!=null?sp1*q:null,ok=!missing.length&&sale!=null,profit=ok?sale*CUT-cost:null;
   return{r,prof:r._p,name:r.name||nameOf(r.product),cost:missing.length?null:cost,sale,profit,margin:ok&&cost>0?profit/cost*100:null,sold:it?.sold_per_day??null,listed:it?.qty??0,missing}})}
 function verdict(c){if(c.missing.length)return['dim','Mat price missing'];if(c.profit==null)return['dim','Not listed'];if(c.profit<=0)return['dim','Loses gold'];
  if((c.sold??0)<5)return['dim','Slow seller'];if(c.margin<25)return['warn','Thin margin'];return['ok','Craft']}
@@ -62,7 +64,9 @@ function shop(){const el=$('#shop');if(!sel){el.innerHTML='<div class="muted">Cl
  const c=crafts.find(x=>x.r.recipe==sel.r.recipe),n=Math.max(1,+$('#n').value||1),keep=(+$('#keep').value||0)/100;
  let varCost=0,fixCost=0;for(const [id,k] of c.r.reagents){const p=price(id)||0;if(id in fixed)fixCost+=p*k;else varCost+=p*k}
  const budget=c.sale!=null?c.sale*CUT/(1+keep)-fixCost:null,f=budget!=null&&varCost>0?Math.max(0,budget/varCost):null;
- el.innerHTML=`<div class="muted" style="margin-bottom:8px">${esc(c.name)} × ${n}</div>`+c.r.reagents.map(([id,k])=>{const p=price(id),fx=id in fixed;
+ const own=c.r.product in sellFix,ah=items[c.r.product]?.minp;
+ el.innerHTML=`<div class="muted" style="margin-bottom:8px">${esc(c.name)} × ${n}</div>`+
+  `<div class="row"><div>${ic(c.r.product,'s')}<b>Sell price</b><div class="muted"><input class="per sell" type="number" min="0" step="0.01" id="sellp" value="${own?+(sellFix[c.r.product]/1e4).toFixed(4):''}" placeholder="${ah>0?+(ah/1e4).toFixed(2):''}" title="Your sell price, in gold (1.5 = 1g 50s)"> gold each · ${own?'your price':'AH lowest'}</div></div><div class="r"><span class="gold">${money(sellPrice(c.r.product))}</span><div class="muted">${own?'AH now '+money(ah):'from AH'}</div>${own?`<div class="muted"><a href="#" data-sell="1">use AH price</a></div>`:''}</div></div>`+c.r.reagents.map(([id,k])=>{const p=price(id),fx=id in fixed;
   return `<div class="row"><div>${ic(id,'s')}<b>${esc(nameOf(id))}</b><div class="muted"><input class="per" type="number" min="1" value="${k}" data-per="${id}" title="How many per craft"> per craft · ${k*n} needed · ${fx?'your price':(items[id]?.qty||0).toLocaleString('en')+' listed'}</div></div><div class="r"><span class="gold">${fx?money(p):p&&f!=null?'max '+money(p*f):'–'}</span><div class="muted">${fx?'fixed':'now '+money(p)}</div><div class="muted"><a href="#" data-fix="${id}">${fx?'use AH price':'set vendor price'}</a></div></div></div>`}).join('')
   +`<div class="row"><span>Expected profit at current prices</span><span class="gold">${c.profit==null?'–':money(c.profit*n)}</span></div>`;}
 function svg(pts){if(pts.length<2)return '<div class="muted" style="padding:40px 0">Not enough price history for this craft yet.</div>';
@@ -76,7 +80,7 @@ async function chart(){if(!sel)return;const mine=++req,c=sel,el=$('#chart');$('#
  try{const ids=c.r.reagents.filter(([id])=>!(id in fixed));
   const [out,...mats]=await Promise.all([series(c.r.product),...ids.map(([id])=>series(id))]);if(mine!=req)return;
   const base=c.r.reagents.reduce((s,[id,k])=>s+(id in fixed?fixed[id]*k:0),0),pts=[];
-  for(const [t,p] of [...out].sort((a,b)=>a[0]-b[0])){let cost=base,ok=true;ids.forEach(([id,k],i)=>{const x=mats[i].get(t);if(x==null)ok=false;else cost+=x*k});if(ok)pts.push([t,p*(c.r.qty||1)*CUT-cost])}
+  for(const [t,p] of [...out].sort((a,b)=>a[0]-b[0])){let cost=base,ok=true;ids.forEach(([id,k],i)=>{const x=mats[i].get(t);if(x==null)ok=false;else cost+=x*k});if(ok)pts.push([t,(sellFix[c.r.product]??p)*(c.r.qty||1)*CUT-cost])}
   el.innerHTML=svg(pts);
  }catch(e){if(mine==req)el.innerHTML='<div class="muted" style="padding:40px 0">History didn\'t load: '+esc(e.message)+'</div>'}}
 async function load(){$('#status').textContent='Loading…';$('#err').style.display='none';
@@ -106,7 +110,10 @@ $('#rows').addEventListener('mousemove',e=>{const tr=e.target.closest('tr[data-i
 $('#rows').addEventListener('mouseleave',()=>{tip.style.display='none';tipFor=null});
 for(const id of ['n','keep'])$('#'+id).oninput=shop;
 $('#periods').onclick=e=>{if(!e.target.dataset.p)return;period=e.target.dataset.p;for(const b of $('#periods').children)b.classList.toggle('on',b==e.target);chart()};
-$('#shop').onclick=e=>{const id=e.target.dataset.fix;if(!id)return;e.preventDefault();
+$('#shop').addEventListener('change',e=>{if(e.target.id!='sellp'||!sel)return;const v=parseFloat(String(e.target.value).replace(',','.')),p=sel.r.product;
+ if(v>0)sellFix[p]=Math.round(v*1e4);else delete sellFix[p];store.set('sellFix',sellFix);render();chart()});
+$('#shop').onclick=e=>{if(e.target.dataset.sell&&sel){e.preventDefault();delete sellFix[sel.r.product];store.set('sellFix',sellFix);render();chart();return}
+ const id=e.target.dataset.fix;if(!id)return;e.preventDefault();
  if(id in fixed)delete fixed[id];else{const v=prompt('Vendor price for '+nameOf(id)+', in silver (e.g. 4 or 0.2):');if(v==null)return;const s=parseFloat(v.replace(',','.'));if(!(s>=0))return;fixed[id]=Math.round(s*100)}
  store.set('fixed',fixed);render();chart()};
 $('#shop').addEventListener('change',e=>{const id=e.target.dataset.per;if(!id||!sel)return;const v=Math.max(1,Math.round(+e.target.value||1)),key=sel.r.product+':'+id;
