@@ -10,9 +10,11 @@
 <div class="wrap">
  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px">
   <div><h1>The Gold Ledger</h1><div class="muted" style="margin-top:6px">WoW Forever · EU Normal · Horde · Alchemy + Blacksmithing</div></div>
+  <nav id="nav"><a href="#market" data-v="market">Market</a><a href="#farming" data-v="farming">Farming</a></nav>
   <div><span id="status" class="chip ok">Loading…</span> <button id="refresh">Refresh</button></div>
  </div>
  <div id="err" class="card"></div>
+ <section id="market">
  <div class="kpis" id="kpis"></div>
  <div class="card">
   <h2>What to craft now</h2>
@@ -41,9 +43,26 @@
   </div>
  </div>
  <div class="card"><h2>Deals to flip</h2><div class="muted">Lowest listing 30% or more under the median, and sells 5+ a day. Check the listing in game before buying.</div><div id="deals" style="margin-top:10px"></div></div>
- <div class="muted"><a href="https://umbralmarket.com/forever" target="_blank" rel="noopener">Data by Umbral Market</a> · prices update about hourly · sold/day is an average from TradeSkillMaster's public data</div>
+ </section>
+ <section id="farming" hidden>
+  <div class="card">
+   <h2>Where to farm</h2>
+   <div class="muted">Pick one or more herbs or ores. The zones with the most spawn spots come first.</div>
+   <div class="bar" style="margin-top:12px">
+    <input id="fq" placeholder="Search a herb or ore…">
+    <select id="ft"><option value="">Herbs and ore</option><option value="herb">Herbs</option><option value="ore">Ore</option></select>
+    <label class="muted chk"><input type="checkbox" id="froute" checked> Show route</label>
+   </div>
+   <div id="fchips" class="chips"></div>
+   <div id="fsum" class="muted" style="margin-top:12px"></div>
+  </div>
+  <div id="maps" class="maps"></div>
+  <div id="fmore" class="muted"></div>
+ </section>
+ <div class="muted"><a href="https://umbralmarket.com/forever" target="_blank" rel="noopener">Data by Umbral Market</a> · prices update about hourly · sold/day is an average from TradeSkillMaster's public data · node spawns from <a href="https://github.com/Questie/QuestieDB" target="_blank" rel="noopener">QuestieDB</a> · maps from <a href="https://warcraft.wiki.gg/wiki/Forever_map_comparison" target="_blank" rel="noopener">Warcraft Wiki</a></div>
 </div>
 <div id="tip"></div>
 <script src="app.js"></script>
+<script src="farm.js"></script>
 </body>
 </html>

@@ -62,7 +62,7 @@ async function load(){$('#status').textContent='Loading…';$('#err').style.disp
   if(!recipes.length)throw new Error('No recipes matched. Sample: '+JSON.stringify({professions:R.professions,first:R.recipes.slice(0,2)}).slice(0,900));
   render();
   if(!sel)sel=crafts.find(c=>/shadow power/i.test(c.name))||crafts[0];else sel=crafts.find(c=>c.r.recipe==sel.r.recipe)||crafts[0];
-  render();chart();
+  render();chart();window.farmDraw?.();
   $('#status').textContent='Updated '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
  }catch(e){fail(e)}}
 $('#rows').onclick=e=>{const tr=e.target.closest('tr[data-id]');if(!tr)return;sel=crafts.find(c=>String(c.r.recipe)==tr.dataset.id);render();chart()};

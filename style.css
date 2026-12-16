@@ -32,3 +32,14 @@ a{color:#e8b64c}
 #tip .l{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:4px 0}
 #tip .l>span:last-child{text-align:right;white-space:nowrap}
 #tip .t{border-top:1px solid #252b38;margin-top:6px;padding-top:8px}
+nav{display:flex;gap:4px;background:#161b25;border:1px solid #252b38;border-radius:12px;padding:4px}
+nav a{padding:8px 16px;border-radius:9px;text-decoration:none;color:#c9d1de;font-weight:600}nav a.on{background:#e8b64c;color:#0c0f15}
+section{display:grid;gap:20px}section[hidden]{display:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{padding:6px 12px;font-size:13px;display:flex;align-items:center;gap:6px}
+.chips button i{width:11px;height:11px;border-radius:50%;display:inline-block;border:2px solid #0c0f15}
+.maps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:20px}
+.map{position:relative;aspect-ratio:1002/668;border-radius:10px;overflow:hidden;background:#0c0f15 repeating-linear-gradient(0deg,#1a2030 0 1px,transparent 1px 10%),repeating-linear-gradient(90deg,#1a2030 0 1px,transparent 1px 10%);border:1px solid #252b38}
+.map img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.map svg{position:absolute;inset:0;width:100%;height:100%}
+.mh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}.legend span{display:flex;align-items:center;gap:6px}.legend i{width:10px;height:10px;border-radius:50%}

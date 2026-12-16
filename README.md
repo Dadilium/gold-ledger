@@ -8,3 +8,10 @@ Live prices from the Umbral Market API, fetched in the browser.
 - `app.js` — data loading, profit maths, deals, shopping list, history chart
 
 Open `index.html` in a browser, or serve the folder with GitHub Pages.
+
+## Farming view (`#farming`)
+
+- `farm.js` — herb/ore picker, top 4 zones by spawn spots, loop route (nearest neighbour + 2-opt)
+- `data/nodes.json` — spawn spots per node and zone, built by `tools/build_nodes.py` from
+  [QuestieDB](https://github.com/Questie/QuestieDB) `data/Forever/foreverObjectDB.lua` (GPL-3.0)
+- Zone maps load from Warcraft Wiki (`WorldMap-<Zone>_c60.jpg`, the Forever maps)
