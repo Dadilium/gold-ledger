@@ -13,7 +13,7 @@ addEventListener('hashchange',route);
 
 async function load(){if(data){draw();return}
  $f('#maps').innerHTML='<div class="card muted">Loading spawn data…</div>';
- try{data=await (await fetch('data/nodes.json')).json();chosen=chosen.filter(n=>data.nodes[n]);if(!chosen.length)chosen=['Mithril Deposit'];chips();draw()}
+ try{data=await (await fetch('data/nodes.json?v=202612161824')).json();chosen=chosen.filter(n=>data.nodes[n]);if(!chosen.length)chosen=['Mithril Deposit'];chips();draw()}
  catch(e){$f('#maps').innerHTML='<div class="card">Spawn data didn\'t load: '+esc(e.message)+'</div>'}}
 
 const itemByName=n=>Object.values(items).find(i=>i.name==n);

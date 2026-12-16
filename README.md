@@ -16,3 +16,8 @@ Open `index.html` in a browser, or serve the folder with GitHub Pages.
   [QuestieDB](https://github.com/Questie/QuestieDB) `data/Forever/foreverObjectDB.lua` (GPL-3.0)
 - `maps/<zoneId>.jpg` — Forever zone maps stitched by `tools/build_maps.py` from the `forever` branch of
   [Gethe/wow-ui-textures](https://github.com/Gethe/wow-ui-textures)
+
+## Updating
+
+GitHub Pages caches files for ~10 minutes. Bump the `?v=` stamps in `index.html` (and the
+`nodes.json` fetch in `farm.js` if the data changed) on every release so browsers pick up new code.
