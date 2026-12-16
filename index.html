@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>The Gold Ledger</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+ <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px">
+  <div><h1>The Gold Ledger</h1><div class="muted" style="margin-top:6px">WoW Forever · EU Normal · Horde · Alchemy + Blacksmithing</div></div>
+  <div><span id="status" class="chip ok">Loading…</span> <button id="refresh">Refresh</button></div>
+ </div>
+ <div id="err" class="card"></div>
+ <div class="kpis" id="kpis"></div>
+ <div class="card">
+  <h2>What to craft now</h2>
+  <div class="bar">
+   <input id="q" placeholder="Search a craft…">
+   <select id="prof"><option value="">Both professions</option><option>Alchemy</option><option>Blacksmithing</option></select>
+   <select id="minsold"><option value="0">Any sales</option><option value="5" selected>5+ sold / day</option><option value="50">50+ sold / day</option></select>
+  </div>
+  <div class="scroll"><table>
+   <thead><tr><th data-k="name">Craft</th><th data-k="cost">Mat cost</th><th data-k="profit">Profit</th><th data-k="margin">Margin</th><th data-k="sold">Sold / day</th><th data-k="listed">Listed</th><th>Verdict</th></tr></thead>
+   <tbody id="rows"></tbody>
+  </table></div>
+ </div>
+ <div class="two">
+  <div class="card">
+   <h2 id="ctitle">Pick a craft</h2><div class="muted">Profit per craft over time, from lowest listed prices, after the 5% cut</div>
+   <div class="bar" style="margin-top:12px" id="periods"><button data-p="24h">24h</button><button data-p="7d" class="on">7 days</button><button data-p="30d">30 days</button></div>
+   <div id="chart" style="min-height:240px"></div>
+  </div>
+  <div class="card">
+   <h2>Shopping list</h2>
+   <div class="bar"><label class="muted">Crafts <input id="n" type="number" value="40" min="1" style="width:70px"></label>
+   <label class="muted">Margin to keep, % <input id="keep" type="number" value="25" min="0" style="width:64px"></label></div>
+   <div id="shop"></div>
+  </div>
+ </div>
+ <div class="card"><h2>Deals to flip</h2><div class="muted">Lowest listing 30% or more under the median, and sells 5+ a day. Check the listing in game before buying.</div><div id="deals" style="margin-top:10px"></div></div>
+ <div class="muted"><a href="https://umbralmarket.com/forever" target="_blank" rel="noopener">Data by Umbral Market</a> · prices update about hourly · sold/day is an average from TradeSkillMaster's public data</div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
