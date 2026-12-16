@@ -10,7 +10,22 @@ function fail(e){const b=$('#err');b.style.display='block';b.textContent='Someth
 function profName(r,P){let p=r.profession,x=P&&P[p];if(x)p=typeof x==='string'?x:(x.name||p);p=String(p).toLowerCase();return p.includes('alchem')?'Alchemy':p.includes('blacksmith')?'Blacksmithing':null}
 // Reagent counts that differ on Forever (key "productId:reagentId"). Antoine confirmed Shadow Power takes 2 Ghost Mushrooms.
 const qtyFix={'9264:8845':2,...store.get('qtyFix',{})};
-function applyQty(){for(const r of recipes){r._base??=r.reagents;r.reagents=r._base.map(([id,k])=>[id,qtyFix[r.product+':'+id]??k])}}
+// Forever recipe check: the price feed's recipes are Classic. Each recipe is checked against Wowhead's
+// Forever spell tooltip, and its reagents are used when they differ. Results are cached for 3 days.
+const FW_TTL=3*864e5,fw=store.get('fwRecipes',{});let fwBusy=0,fwQueue=[];
+const sameReag=(a,b)=>a.length==b.length&&a.every(([id,k])=>b.some(([x,n])=>x==id&&n==k));
+function applyQty(){for(const r of recipes){r._base??=r.reagents;const f=fw[r.recipe]?.reag;
+ r._eff=f||r._base;r._fixed=!!f&&!sameReag(f,r._base);r.reagents=r._eff.map(([id,k])=>[id,qtyFix[r.product+':'+id]??k])}}
+function parseFw(j,r){if(!j?.tooltip||String(j.name).toLowerCase()!=String(r.name||nameOf(r.product)).toLowerCase())return null;
+ const t=j.tooltip,i=t.indexOf('Reagents:');if(i<0)return null;const sec=t.slice(i,t.indexOf('</div>',i)+6||undefined),out=[];
+ for(const m of sec.matchAll(/item=(\d+)[^>]*>[^<]*<\/a>(?:&nbsp;|\s)*(?:\((\d+)\))?/g))out.push([+m[1],m[2]?+m[2]:1]);return out.length?out:null}
+function fwStatus(){const c=recipes.filter(r=>fw[r.recipe]),f=recipes.filter(r=>r._fixed);
+ $('#fwnote').innerHTML=`Recipes checked against Wowhead Forever: ${c.length} of ${recipes.length}${fwQueue.length||fwBusy?' (checking…)':''} · ${f.length} corrected`+
+  (f.length?`<div style="margin-top:4px">${f.map(r=>`${esc(r.name||nameOf(r.product))}: ${r._eff.map(([id,k])=>k+'× '+esc(nameOf(id))).join(', ')}`).map(x=>`<div>${x}</div>`).join('')}</div>`:'')}
+function fwCheck(){const now=Date.now();fwQueue=recipes.filter(r=>!(fw[r.recipe]&&now-fw[r.recipe].t<FW_TTL));fwStatus();fwPump()}
+function fwPump(){while(fwBusy<4&&fwQueue.length){const r=fwQueue.shift(),id=r.spell??r.spellId??r.recipe;fwBusy++;
+ fetch(`https://nether.wowhead.com/forever/tooltip/spell/${encodeURIComponent(id)}?locale=0`).then(x=>x.ok?x.json():null).then(j=>{const reag=parseFw(j,r);if(reag){fw[r.recipe]={t:Date.now(),reag};store.set('fwRecipes',fw)}})
+  .catch(()=>{}).finally(()=>{fwBusy--;if(!fwQueue.length&&!fwBusy){applyQty();render();chart()}fwStatus();fwPump()})}}
 const price=id=>fixed[id]??items[id]?.minp??null;
 const icons=store.get('icons',{}),miss=new Set(),queue=new Set();let busy=0;
 function iconUrl(id){const n=items[id]?.icon||icons[id];return n&&/^[\w-]+$/.test(n)?`https://wow.zamimg.com/images/wow/icons/medium/${String(n).toLowerCase()}.jpg`:null}
@@ -29,7 +44,7 @@ function render(){compute();
  const q=$('#q').value.toLowerCase(),pf=$('#prof').value,ms=+$('#minsold').value,po=$('#profitable').checked;
  const list=crafts.filter(c=>(!q||c.name.toLowerCase().includes(q))&&(!pf||c.prof==pf)&&(q||(c.sold??0)>=ms)&&(!po||(c.profit??0)>0))
   .sort((a,b)=>{const x=a[sort.k],y=b[sort.k];if(x==null)return 1;if(y==null)return -1;return(x>y?1:x<y?-1:0)*sort.d});
- $('#rows').innerHTML=list.map(c=>{const v=verdict(c);return `<tr data-id="${esc(c.r.recipe)}" class="${sel&&sel.r.recipe==c.r.recipe?'on':''}"><td>${ic(c.r.product)}<b>${esc(c.name)}</b></td><td>${money(c.cost)}</td><td class="gold">${money(c.profit)}</td><td>${c.margin==null?'–':Math.round(c.margin)+'%'}</td><td>${c.sold==null?'–':Math.round(c.sold).toLocaleString('en')}</td><td>${(c.listed||0).toLocaleString('en')}</td><td><span class="chip ${v[0]}">${v[1]}</span></td></tr>`}).join('')||'<tr><td colspan="7">Nothing matches these filters.</td></tr>';
+ $('#rows').innerHTML=list.map(c=>{const v=verdict(c);return `<tr data-id="${esc(c.r.recipe)}" class="${sel&&sel.r.recipe==c.r.recipe?'on':''}"><td>${ic(c.r.product)}<b>${esc(c.name)}</b>${c.r._fixed?' <span class="chip warn" title="Reagents corrected for Forever">Forever</span>':''}</td><td>${money(c.cost)}</td><td class="gold">${money(c.profit)}</td><td>${c.margin==null?'–':Math.round(c.margin)+'%'}</td><td>${c.sold==null?'–':Math.round(c.sold).toLocaleString('en')}</td><td>${(c.listed||0).toLocaleString('en')}</td><td><span class="chip ${v[0]}">${v[1]}</span></td></tr>`}).join('')||'<tr><td colspan="7">Nothing matches these filters.</td></tr>';
  const good=crafts.filter(c=>verdict(c)[1]=='Craft').sort((a,b)=>b.profit-a.profit),deals=findDeals(),sp=crafts.find(c=>/shadow power/i.test(c.name));
  const k=(l,v,s)=>`<div class="card kpi"><span class="muted">${l}</span><b>${v}</b><span class="muted">${esc(s)}</span></div>`;
  $('#kpis').innerHTML=k('Best craft right now',good[0]?'+'+money(good[0].profit):'–',good[0]?.name||'Nothing above 25% margin')+k('Good crafts',good.length,'25%+ margin and 5+ sold a day')+k('Deals under median',deals.length,deals[0]?'Best one is '+deals[0].off+'% off':'None right now')+k('Shadow Power profit',sp?money(sp.profit):'–',sp?.margin!=null?Math.round(sp.margin)+'% margin':'No price yet');
@@ -61,7 +76,7 @@ async function load(){$('#status').textContent='Loading…';$('#err').style.disp
  try{const [I,R]=await Promise.all([get('/items?region=eu&set=B&faction=horde'),get('/recipes')]);
   const F=I.fields,next={};for(const row of I.rows){const o=Object.fromEntries(F.map((f,i)=>[f,row[i]]));if(!next[o.id]||(o.qty||0)>(next[o.id].qty||0))next[o.id]=o}
   if(!Object.keys(next).length)throw new Error('The price feed came back empty');
-  items=next;hist={};recipes=R.recipes.map(r=>({...r,_p:profName(r,R.professions)})).filter(r=>r._p&&r.product&&Array.isArray(r.reagents)&&r.reagents.length);applyQty();
+  items=next;hist={};recipes=R.recipes.map(r=>({...r,_p:profName(r,R.professions)})).filter(r=>r._p&&r.product&&Array.isArray(r.reagents)&&r.reagents.length);applyQty();setTimeout(fwCheck);
   if(!recipes.length)throw new Error('No recipes matched. Sample: '+JSON.stringify({professions:R.professions,first:R.recipes.slice(0,2)}).slice(0,900));
   render();
   if(!sel)sel=crafts.find(c=>/shadow power/i.test(c.name))||crafts[0];else sel=crafts.find(c=>c.r.recipe==sel.r.recipe)||crafts[0];
@@ -88,7 +103,7 @@ $('#shop').onclick=e=>{const id=e.target.dataset.fix;if(!id)return;e.preventDefa
  if(id in fixed)delete fixed[id];else{const v=prompt('Vendor price for '+nameOf(id)+', in silver (e.g. 4 or 0.2):');if(v==null)return;const s=parseFloat(v.replace(',','.'));if(!(s>=0))return;fixed[id]=Math.round(s*100)}
  store.set('fixed',fixed);render();chart()};
 $('#shop').addEventListener('change',e=>{const id=e.target.dataset.per;if(!id||!sel)return;const v=Math.max(1,Math.round(+e.target.value||1)),key=sel.r.product+':'+id;
- const base=(sel.r._base.find(([x])=>String(x)==id)||[])[1];if(v==base)delete qtyFix[key];else qtyFix[key]=v;
+ const base=(sel.r._eff.find(([x])=>String(x)==id)||[])[1];if(v==base)delete qtyFix[key];else qtyFix[key]=v;
  const saved=store.get('qtyFix',{});if(v==base)delete saved[key];else saved[key]=v;store.set('qtyFix',saved);applyQty();render();chart()});
 $('#refresh').onclick=load;
 load();setInterval(load,36e5);
