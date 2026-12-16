@@ -1,7 +1,6 @@
 // Farming view: herb and ore spawn spots per zone, with a suggested loop route.
 (()=>{
 const COLORS=['#e8b64c','#6fb3ff','#ff7a8a','#7ee0a1','#c49bff','#f0a648'];
-const MAP_BASE='https://warcraft.wiki.gg/wiki/Special:FilePath/';
 let data=null,chosen=store.get('farmNodes',['Mithril Deposit']);
 const $f=s=>document.querySelector(s);
 
@@ -41,7 +40,7 @@ function loop(pts){const n=pts.length;if(n<3)return pts.slice();
 function mapCard(z,i,pts){const zone=data.zones[z],r=$f('#froute').checked&&pts.length>2?loop(pts):null;
  const counts=chosen.map((n,k)=>[n,k,pts.filter(p=>p.k==k).length]).filter(c=>c[2]);
  return `<div class="card"><div class="mh"><h2 style="margin:0">${i+1}. ${esc(zone.name)}</h2><span class="gold">${pts.length} spawn spots</span></div>
- <div class="map"><img src="${MAP_BASE+encodeURIComponent(zone.map)}" alt="" loading="lazy" onerror="this.remove()">
+ <div class="map"><img src="maps/${encodeURIComponent(z)}.jpg" alt="" loading="lazy" onerror="this.remove()">
  <svg viewBox="0 0 100 100" preserveAspectRatio="none">${r?`<polygon points="${r.map(p=>p.x+','+p.y).join(' ')}" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width=".35" stroke-linejoin="round" vector-effect="non-scaling-stroke" style="stroke-width:2px"/>`:''}
  ${pts.map(p=>`<ellipse cx="${p.x}" cy="${p.y}" rx=".75" ry="1.1" fill="${COLORS[p.k%COLORS.length]}" stroke="#000" stroke-width=".25"/>`).join('')}
  ${r?`<ellipse cx="${r[0].x}" cy="${r[0].y}" rx="1.6" ry="2.4" fill="none" stroke="#fff" stroke-width=".5"/>`:''}</svg></div>

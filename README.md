@@ -14,4 +14,5 @@ Open `index.html` in a browser, or serve the folder with GitHub Pages.
 - `farm.js` — herb/ore picker, top 4 zones by spawn spots, loop route (nearest neighbour + 2-opt)
 - `data/nodes.json` — spawn spots per node and zone, built by `tools/build_nodes.py` from
   [QuestieDB](https://github.com/Questie/QuestieDB) `data/Forever/foreverObjectDB.lua` (GPL-3.0)
-- Zone maps load from Warcraft Wiki (`WorldMap-<Zone>_c60.jpg`, the Forever maps)
+- `maps/<zoneId>.jpg` — Forever zone maps stitched by `tools/build_maps.py` from the `forever` branch of
+  [Gethe/wow-ui-textures](https://github.com/Gethe/wow-ui-textures)
