@@ -12,19 +12,26 @@ function profName(r,P){let p=r.profession,x=P&&P[p];if(x)p=typeof x==='string'?x
 const qtyFix={'9264:8845':2,...store.get('qtyFix',{})};
 // Forever recipe check: the price feed's recipes are Classic. Each recipe is checked against Wowhead's
 // Forever spell tooltip, and its reagents are used when they differ. Results are cached for 3 days.
-const FW_TTL=3*864e5,fw=store.get('fwRecipes',{});let fwBusy=0,fwQueue=[];
+const fwNames=store.get('fwNames',{});Object.assign(names,fwNames);
+const FW_TTL=3*864e5,fw=store.get('fwRecipes2',{});let fwBusy=0,fwQueue=[];
 const sameReag=(a,b)=>a.length==b.length&&a.every(([id,k])=>b.some(([x,n])=>x==id&&n==k));
 function applyQty(){for(const r of recipes){r._base??=r.reagents;const f=fw[r.recipe]?.reag;
  r._eff=f||r._base;r._fixed=!!f&&!sameReag(f,r._base);r.reagents=r._eff.map(([id,k])=>[id,qtyFix[r.product+':'+id]??k])}}
 function parseFw(j,r){if(!j?.tooltip||String(j.name).toLowerCase()!=String(r.name||nameOf(r.product)).toLowerCase())return null;
- const t=j.tooltip,i=t.indexOf('Reagents:');if(i<0)return null;const sec=t.slice(i,t.indexOf('</div>',i)+6||undefined),out=[];
- for(const m of sec.matchAll(/item=(\d+)[^>]*>[^<]*<\/a>(?:&nbsp;|\s)*(?:\((\d+)\))?/g))out.push([+m[1],m[2]?+m[2]:1]);return out.length?out:null}
+ const t=j.tooltip,i=t.indexOf('Reagents:');if(i<0)return null;let e=t.indexOf('</td>',i);if(e<0)e=t.length;const sec=t.slice(i,e),out=[];
+ for(const m of sec.matchAll(/item=(\d+)[^>]*>([\s\S]*?)<\/a>(?:&nbsp;|\s|<\/?span[^>]*>)*(?:\((\d+)\))?/g)){const id=+m[1],nm=m[2].replace(/<[^>]*>/g,'').trim();
+  if(nm&&!names[id]){names[id]=nm;fwNames[id]=nm}if(!out.some(([x])=>x==id))out.push([id,m[3]?+m[3]:1])}
+ if(!out.length)return null;
+ // A shorter list made only of reagents the feed already has is more likely a missed parse than a real change: keep the feed.
+ const feed=r._base||r.reagents;if(out.length<feed.length&&out.every(([id])=>feed.some(([x])=>x==id)))return null;
+ store.set('fwNames',fwNames);return out}
 function fwStatus(){const c=recipes.filter(r=>fw[r.recipe]),f=recipes.filter(r=>r._fixed);
- $('#fwnote').innerHTML=`Recipes checked against Wowhead Forever: ${c.length} of ${recipes.length}${fwQueue.length||fwBusy?' (checking…)':''} · ${f.length} corrected`+
-  (f.length?`<div style="margin-top:4px">${f.map(r=>`${esc(r.name||nameOf(r.product))}: ${r._eff.map(([id,k])=>k+'× '+esc(nameOf(id))).join(', ')}`).map(x=>`<div>${x}</div>`).join('')}</div>`:'')}
+ const L=a=>a.map(([id,k])=>k+'× '+esc(nameOf(id))).join(', '),open=$('#fwnote details')?.open?' open':'';
+ $('#fwnote').innerHTML=`<details${open}><summary>Recipes checked against WoW Forever: ${c.length} of ${recipes.length}${fwQueue.length||fwBusy?' (checking…)':''} · ${f.length} corrected</summary>`+
+  `<div class="fwlist">${f.map(r=>`<div><b>${esc(r.name||nameOf(r.product))}</b><br>Forever: ${L(r._eff)}<br><span class="dimt">Classic feed: ${L(r._base)}</span></div>`).join('')}</div></details>`}
 function fwCheck(){const now=Date.now();fwQueue=recipes.filter(r=>!(fw[r.recipe]&&now-fw[r.recipe].t<FW_TTL));fwStatus();fwPump()}
 function fwPump(){while(fwBusy<4&&fwQueue.length){const r=fwQueue.shift(),id=r.spell??r.spellId??r.recipe;fwBusy++;
- fetch(`https://nether.wowhead.com/forever/tooltip/spell/${encodeURIComponent(id)}?locale=0`).then(x=>x.ok?x.json():null).then(j=>{const reag=parseFw(j,r);if(reag){fw[r.recipe]={t:Date.now(),reag};store.set('fwRecipes',fw)}})
+ fetch(`https://nether.wowhead.com/forever/tooltip/spell/${encodeURIComponent(id)}?locale=0`).then(x=>x.ok?x.json():null).then(j=>{const reag=parseFw(j,r);if(reag){fw[r.recipe]={t:Date.now(),reag};store.set('fwRecipes2',fw)}})
   .catch(()=>{}).finally(()=>{fwBusy--;if(!fwQueue.length&&!fwBusy){applyQty();render();chart()}fwStatus();fwPump()})}}
 const price=id=>fixed[id]??items[id]?.minp??null;
 const icons=store.get('icons',{}),miss=new Set(),queue=new Set();let busy=0;
